@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GM Camp: 30-Day Chess Training</title>
+<meta name="claude:search" content="A 30-day chess training app. Players face a built-in coach engine that grades every move, solve tactics puzzles and Puzzle Rush, drill an opening repertoire, and practise endgames. Dark theme with a wooden board, similar to trainers like Lichess or Chess.com.">
+<meta name="description" content="An intensive 30-day chess training programme: tactics, openings, endgames, and games against a GM coach with live analysis.">
+<meta name="theme-color" content="#14161c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#14161c;--panel:#1d2029;--panel2:#252936;--line:#333848;--tx:#e8e9ee;--mut:#9aa0b4;--acc:#e0b04a;--good:#4cc38a;--bad:#ef5d5d;--warn:#f0a33a;--blue:#5b9cf0;--light:#ecd9b9;--dark:#b0835a;--bs:min(92vw,560px)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:20}
+header .logo{font-size:26px;line-height:1}
+header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{font-size:12px;color:var(--mut)}
+header .rt{margin-left:auto;text-align:right;font-size:12px;color:var(--mut)}
+header .rt b{color:var(--acc);font-size:15px}
+main{max-width:1150px;margin:0 auto;padding:14px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#101217;border-top:1px solid var(--line);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:8px 2px 9px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav.tabs button span{font-size:20px;line-height:1.1}
+nav.tabs button.on{color:var(--acc)}
+.view{display:none}.view.on{display:block}
+h2{font-size:20px;margin:4px 0 12px}h3{font-size:16px;margin:16px 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.muted{color:var(--mut)}.small{font-size:13px}
+.btn{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:9px 13px;font-size:14px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:#4a5066}.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--acc);color:#1b1407;border-color:var(--acc)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:10px}
+select,input{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+/* program */
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;position:relative;min-height:84px}
+.day .n{font-size:12px;color:var(--mut)}.day .t{font-weight:600;font-size:13.5px;margin-top:2px}
+.day.done{border-color:#2f6b4f;background:#18261f}.day.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.day .bar{position:absolute;left:10px;right:10px;bottom:8px;height:4px;background:#2b3040;border-radius:4px;overflow:hidden}
+.day .bar i{display:block;height:100%;background:var(--good)}
+.weekh{margin:16px 0 8px;font-size:13px;color:var(--acc);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson{white-space:pre-line;font-size:15px}
+.task{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--panel2)}
+.task .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--mut);flex:none;display:grid;place-items:center;font-size:13px}
+.task.ok .ck{background:var(--good);border-color:var(--good);color:#06140d}
+.task .d{flex:1}
+/* board */
+.playwrap{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+@media (max-width:900px){.playwrap{grid-template-columns:1fr}}
+.boardcol{display:flex;flex-direction:column;gap:6px;align-items:center}
+.boardrow{display:flex;gap:6px;align-items:stretch}
+.evalbar{width:12px;border-radius:6px;background:#2a2a2a;position:relative;overflow:hidden;border:1px solid var(--line)}
+.evalbar i{position:absolute;left:0;right:0;bottom:0;background:#f2f2f2;transition:height .4s}
+.board{width:var(--bs);height:var(--bs);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:6px;overflow:hidden;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 6px 24px #0008}
+@media (max-width:900px){:root{--bs:min(calc(100vw - 46px),560px)}}
+.sq{position:relative;display:flex;align-items:center;justify-content:center}
+.sq.l{background:var(--light)}.sq.d{background:var(--dark)}
+.sq.last.l{background:#e6d87a}.sq.last.d{background:#c4ab4e}
+.sq.sel{box-shadow:inset 0 0 0 4px #4b8bf0cc}
+.sq.chk{background:radial-gradient(circle,#ff3b3b 0,#e33a 40%,transparent 75%)!important}
+.sq.hint{box-shadow:inset 0 0 0 4px #4cc38a}
+.sq.dot::after{content:"";width:28%;height:28%;border-radius:50%;background:#0003}
+.sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid #0003}
+.sq .co{position:absolute;font-size:calc(var(--bs)/40);font-weight:700;opacity:.75;pointer-events:none}
+.sq .co.r{top:2px;left:3px}.sq .co.f{bottom:1px;right:4px}
+.sq.l .co{color:var(--dark)}.sq.d .co{color:var(--light)}
+.pc{font-size:calc(var(--bs)/8*.82);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols2","DejaVu Sans","Arial Unicode MS",serif;pointer-events:none;z-index:2}
+.pc.w{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,0 0 2px #000,0 1px 2px #000}
+.pc.b{color:#161616;text-shadow:0 0 1px #fff8,0 1px 1px #fff4}
+.ghost{position:fixed;pointer-events:none;z-index:100;transform:translate(-50%,-50%) scale(1.15)}
+.arrows{position:absolute;inset:0;pointer-events:none;z-index:3}
+.promo{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;gap:8px;z-index:10}
+.promo button{width:calc(var(--bs)/6.5);height:calc(var(--bs)/6.5);border-radius:10px;border:0;background:var(--light);cursor:pointer;display:grid;place-items:center}
+.board.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.clock{display:flex;justify-content:space-between;align-items:center;width:calc(var(--bs) + 18px);font-size:14px}
+.clock .t{font:700 20px ui-monospace,Menlo,Consolas,monospace;background:var(--panel2);padding:3px 10px;border-radius:7px;border:1px solid var(--line);min-width:84px;text-align:center}
+.clock .t.run{background:#e8e9ee;color:#111}.clock .t.low{background:var(--bad);color:#fff}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.coach{max-height:420px;overflow:auto}
+.msg{border-left:3px solid var(--line);padding:6px 10px;margin:6px 0;background:var(--panel2);border-radius:0 8px 8px 0;font-size:14px}
+.msg.best{border-color:var(--good)}.msg.good{border-color:#7bd3a9}.msg.inacc{border-color:#d9c64a}.msg.mist{border-color:var(--warn)}.msg.blun{border-color:var(--bad)}.msg.info{border-color:var(--blue)}.msg.gm{border-color:var(--acc)}
+.badge{display:inline-block;padding:1px 7px;border-radius:20px;font-size:12px;font-weight:700;margin-right:6px}
+.b-best{background:var(--good);color:#06140d}.b-good{background:#7bd3a9;color:#06140d}.b-inacc{background:#d9c64a;color:#1a1500}.b-mist{background:var(--warn);color:#1a0d00}.b-blun{background:var(--bad);color:#fff}
+.moves{font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;max-height:150px;overflow:auto;word-spacing:2px}
+.moves .mn{color:var(--mut)}.moves .mv.cur{background:var(--acc);color:#111;border-radius:4px;padding:0 3px}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:24px;color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--panel)}
+.big{font-size:28px;font-weight:800}
+.status{font-weight:700;font-size:15px}
+.modal{position:fixed;inset:0;background:#000b;z-index:60;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px 90px}
+.modal.on{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:720px;width:100%;padding:18px;position:relative}
+.modal .x{position:absolute;right:10px;top:8px;background:none;border:0;color:var(--mut);font-size:24px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:20px;z-index:80;font-size:14px;display:none}
+.pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:2px 10px;font-size:12px;margin:2px}
+.hero{background:linear-gradient(135deg,#2a2213,#1d2029 60%);border:1px solid #4a3c1c}
+.prog{height:8px;background:#2b3040;border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
+#install{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">♞&#xFE0E;</div>
+  <div><h1>GM Camp</h1><div class="sub">30-Day Grandmaster Programme</div></div>
+  <div class="rt">Tactics rating<br><b id="hdrRating">1200</b></div>
+</header>
+<main>
+  <!-- PROGRAM -->
+  <section class="view on" id="v-home">
+    <div class="card hero">
+      <div class="row" style="justify-content:space-between">
+        <div><div class="muted small">Your programme</div><div class="big" id="homeDay">Day 1</div></div>
+        <div style="text-align:right"><div class="muted small">Complete</div><div class="big" id="homePct">0%</div></div>
+      </div>
+      <div class="prog" style="margin:10px 0"><i id="homeBar" style="width:0"></i></div>
+      <div id="homeToday"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="install">📲 Install app</button></div>
+    </div>
+    <div id="dayGrid"></div>
+  </section>
+
+  <!-- MAIN / PLAY -->
+  <section class="view" id="v-play">
+    <div class="playwrap">
+      <div class="boardcol">
+        <div class="clock"><span id="topName" class="muted">GM Coach</span><span class="t" id="clkTop">--:--</span></div>
+        <div class="boardrow"><div class="evalbar" id="evalbar"><i style="height:50%"></i></div><div class="board" id="playBoard"></div></div>
+        <div class="clock"><span id="botName">You</span><span class="t" id="clkBot">--:--</span></div>
+      </div>
+      <div class="side">
+        <div class="card" id="playSetup">
+          <h3 style="margin-top:0">Simulation vs the GM Coach</h3>
+          <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+            <label class="f">Coach strength<select id="setLevel">
+              <option value="1">1 · Beginner</option><option value="2">2 · Club player</option><option value="3" selected>3 · Strong</option><option value="4">4 · Master</option><option value="5">5 · GM Mode (maximum)</option></select></label>
+            <label class="f">Your colour<select id="setColor"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select></label>
+            <label class="f">Time control<select id="setTc"><option value="0">No clock (training)</option><option value="1+0">Bullet 1+0</option><option value="3+2">Blitz 3+2</option><option value="5+3">Blitz 5+3</option><option value="10+5">Rapid 10+5</option><option value="15+10" selected>Rapid 15+10</option><option value="20+10">Rapid 20+10</option><option value="30+15">Classical 30+15</option></select></label>
+            <label class="f">Start position<select id="setFrom"><option value="">Standard position</option></select></label>
+          </div>
+          <label class="f" style="margin-top:8px">or a custom FEN (optional)<input id="setFen" placeholder="e.g. r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"></label>
+          <div class="row" style="margin-top:10px"><label class="small"><input type="checkbox" id="setCoach" checked> Live coach analysis</label></div>
+          <div class="row" style="margin-top:10px"><button class="btn pri" id="btnStart">▶ Start game</button></div>
+        </div>
+        <div class="card" id="playLive" style="display:none">
+          <div class="row" style="justify-content:space-between"><div class="status" id="playStatus">Your move</div><div class="small muted" id="playInfo"></div></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm" id="btnHint">💡 Hint</button>
+            <button class="btn sm" id="btnThreat">⚠️ Opponent's threat</button>
+            <button class="btn sm" id="btnUndo">↩ Take back</button>
+            <button class="btn sm" id="btnFlip">⇅ Flip</button>
+            <button class="btn sm" id="btnResign">🏳 Resign</button>
+            <button class="btn sm" id="btnPgn">📋 PGN</button>
+            <button class="btn sm" id="btnNew">＋ New</button>
+          </div>
+        </div>
+        <div class="card"><b>Moves</b><div class="moves" id="moveList"><span class="muted">No moves yet.</span></div></div>
+        <div class="card coach"><b>🎓 GM Coach</b><div id="coachLog"><div class="msg gm">Choose your settings, then press <b>Start</b>. After every move I grade its quality, show the best move, and explain the plans for attack or defence.</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TACTICS -->
+  <section class="view" id="v-tactics">
+    <div class="playwrap">
+      <div class="boardcol">
+        <div class="clock"><span id="pzTurn" class="status">Tactics</span><span class="t" id="pzClock">0s</span></div>
+        <div class="board" id="pzBoard"></div>
+        <div class="clock"><span class="muted small" id="pzMeta"></span><span class="small" id="pzScore"></span></div>
+      </div>
+      <div class="side">
+        <div class="card" id="pzMenu">
+          <h3 style="margin-top:0">Tactics Training</h3>
+          <div class="row"><label class="f" style="flex:1">Theme<select id="pzTheme"></select></label><button class="btn pri" id="pzGo" style="align-self:flex-end">Start</button></div>
+          <h3>⚡ Puzzle Rush</h3>
+          <p class="small muted">Solve as many puzzles as you can before time runs out. 3 mistakes and you're out. Puzzles get harder as you go.</p>
+          <div class="row"><button class="btn" data-rush="3">3 minutes</button><button class="btn" data-rush="5">5 minutes</button></div>
+          <p class="small muted" id="rushBest"></p>
+        </div>
+        <div class="card" id="pzPanel" style="display:none">
+          <div class="status" id="pzMsg">Find the best move.</div>
+          <div class="small muted" id="pzSub" style="margin-top:4px"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm" id="pzHint">💡 Hint</button><button class="btn sm" id="pzShow">👁 Show solution</button><button class="btn sm pri" id="pzNext">Next ▶</button><button class="btn sm" id="pzStop">✕ Done</button>
+          </div>
+          <div id="pzExplain" class="small" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPENINGS -->
+  <section class="view" id="v-openings">
+    <div class="playwrap">
+      <div class="boardcol"><div class="clock"><span class="status" id="opTitle">Opening Repertoire</span><span class="small muted" id="opProg"></span></div><div class="board" id="opBoard"></div></div>
+      <div class="side">
+        <div class="card" id="opPanel" style="display:none">
+          <div class="status" id="opMsg"></div>
+          <div class="small" id="opNote" style="margin-top:6px"></div>
+          <div class="row" style="margin-top:10px"><button class="btn sm" id="opHint">💡 Hint</button><button class="btn sm" id="opRestart">↺ Restart</button><button class="btn sm pri" id="opSim" style="display:none">▶ Play the GM from here</button><button class="btn sm" id="opBack">✕ List</button></div>
+        </div>
+        <div class="card"><div class="moves" id="opMoves"></div></div>
+        <div class="list" id="opList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENDGAMES -->
+  <section class="view" id="v-endgames">
+    <div class="playwrap">
+      <div class="boardcol"><div class="clock"><span class="status" id="egTitle">Endgame Drills</span><span class="small muted" id="egProg"></span></div><div class="board" id="egBoard"></div></div>
+      <div class="side">
+        <div class="card" id="egPanel" style="display:none">
+          <div class="status" id="egMsg"></div><div class="small" id="egTip" style="margin-top:6px"></div>
+          <div class="row" style="margin-top:10px"><button class="btn sm" id="egHint">💡 Hint</button><button class="btn sm" id="egUndo">↩ Take back</button><button class="btn sm" id="egRestart">↺ Restart</button><button class="btn sm" id="egBack">✕ List</button></div>
+        </div>
+        <div class="list" id="egList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="view" id="v-stats">
+    <h2>Stats & Weakness Analysis</h2>
+    <div class="statgrid" id="statTop"></div>
+    <div class="card"><h3 style="margin-top:0">Accuracy by tactics theme</h3><div id="statThemes"></div></div>
+    <div class="card"><h3 style="margin-top:0">Recent games vs the coach</h3><div id="statGames"></div></div>
+    <div class="card"><h3 style="margin-top:0">Data</h3><p class="small muted">All progress is stored on this device (in the browser). No account, no server.</p><button class="btn" id="btnReset">Delete all progress</button></div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-v="home" class="on"><span>📅</span>Programme</button>
+  <button data-v="play"><span>⚔️</span>Play GM</button>
+  <button data-v="tactics"><span>🎯</span>Tactics</button>
+  <button data-v="openings"><span>📖</span>Openings</button>
+  <button data-v="endgames"><span>♔&#xFE0E;</span>Endgame</button>
+  <button data-v="stats"><span>📊</span>Stats</button>
+</nav>
+
+<div class="modal" id="modal"><div class="box"><button class="x" id="modalX">×</button><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="curriculum.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
